@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>STL Viewer</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; height: 100vh; background: #f5f5f5; color: #333; }
+        #header { padding: 15px 25px; background: #ffffff; display: flex; gap: 30px; align-items: center; border-bottom: 1px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        #main-container { display: flex; flex: 1; overflow: hidden; }
+        #viewer { flex: 2; background: #f5f5f5; position: relative; }
+        #text-inspector { flex: 1; background: #fafafa; color: #333; padding: 15px; overflow-y: auto; white-space: pre-wrap; font-family: 'Consolas', monospace; font-size: 12px; border-left: 1px solid #ddd; }
+        .btn-upload { background: #007bff; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .btn-upload:hover { background: #0056b3; }
+        input[type="file"] { display: none; }
+        input[type="checkbox"] { margin-right: 8px; cursor: pointer; }
+        label { cursor: pointer; user-select: none; display: flex; align-items: center; }
+        canvas { display: block; width: 100%; height: 100%; }
+        .info-tag { font-size: 11px; color: #666; text-transform: uppercase; margin-bottom: 10px; display: block; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="header">
+    <label class="btn-upload">
+        <span class="btn-text">📁 STLアップロード</span>
+        <input type="file" id="fileInput" accept=".stl">
+    </label>
+    <div id="status" style="font-size: 12px; color: #888; margin-left: 15px;"><span class="btn-text">ファイルを選択してください</span></div>
+    <label>
+        <input type="checkbox" id="triangleToggle" checked> <span class="btn-text">エッジ表示</span>
+    </label>
+    <label>
+        <input type="checkbox" id="transparencyToggle"> <span class="btn-text">透過表示</span>
+    </label>
+    <button id="resetViewBtn" style="background: #f0f0f0; color: #333; padding: 6px 12px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 13px; transition: 0.15s;">
+        <span class="btn-text">ビューリセット</span>
+    </button>
+    <button id="helpBtn" style="background: #f0f0f0; color: #333; padding: 6px 12px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 13px; margin-left: auto; transition: 0.15s;">
+        <span class="btn-text">操作説明</span>
+    </button>
+    <select id="languageToggle" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 13px; margin-left: 10px;">
+        <option value="ja">日本語</option>
+        <option value="en">English</option>
+    </select>
+</div>
+
+<div id="helpModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div style="background: white; padding: 30px; border-radius: 8px; max-width: 400px; color: #333;">
+        <h3 style="margin-top: 0;"><span class="btn-text">マウス操作</span></h3>
+        <div style="line-height: 1.8; font-size: 14px;">
+            <p><strong><span class="help-text">左クリック＋ドラッグ:</span></strong> <span class="help-text">モデルを回転</span></p>
+            <p><strong><span class="help-text">右クリック＋ドラッグ:</span></strong> <span class="help-text">ビューを移動</span></p>
+            <p><strong><span class="help-text">スクロール:</span></strong> <span class="help-text">ズームイン/アウト</span></p>
+            <p><strong><span class="help-text">ビューリセットボタン:</span></strong> <span class="help-text">初期表示に戻す</span></p>
+        </div>
+        <button id="closeHelpBtn" style="background: #007bff; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; width: 100%; margin-top: 15px;">
+            <span class="btn-text">閉じる</span>
+        </button>
+    </div>
+</div>
+
+<div id="main-container">
+    <div id="viewer"></div>
+    <div id="text-inspector"><span class="info-tag"><span class="file-inspector-title">ファイルデータインスペクタ</span></span><span class="file-inspector-text">データ待機中...</span></div>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Language translations
+    const strings = {
+        ja: {
+            uploadBtn: '📁 STLアップロード',
+            showEdges: 'エッジ表示',
+            seeThrough: '透過表示',
+            resetView: 'ビューリセット',
+            help: '操作説明',
+            selectFile: 'ファイルを選択してください',
+            mouseOps: 'マウス操作',
+            leftClick: '左クリック＋ドラッグ:',
+            leftClickDesc: 'モデルを回転',
+            rightClick: '右クリック＋ドラッグ:',
+            rightClickDesc: 'ビューを移動',
+            scroll: 'スクロール:',
+            scrollDesc: 'ズームイン/アウト',
+            resetBtn: 'ビューリセットボタン:',
+            resetDesc: '初期表示に戻す',
+            close: '閉じる',
+            processing: '処理中: ',
+            loaded: '読み込み完了: ',
+            ascii: 'ASCII形式を検出',
+            binary: 'バイナリ形式を検出',
+            binaryDesc: 'STLファイルはバイナリ形式のため、テキストとして表示できません。',
+            fileDataInspector: 'ファイルデータインスペクタ',
+            waitingForData: 'データ待機中...'
+        },
+        en: {
+            uploadBtn: '📁 Upload STL',
+            showEdges: 'Show Edges',
+            seeThrough: 'See Through (Transparency)',
+            resetView: 'Reset View',
+            help: 'Help',
+            selectFile: 'Select a file to begin',
+            mouseOps: 'Mouse Controls',
+            leftClick: 'Left Click + Drag:',
+            leftClickDesc: 'Rotate model',
+            rightClick: 'Right Click + Drag:',
+            rightClickDesc: 'Pan view',
+            scroll: 'Scroll:',
+            scrollDesc: 'Zoom in/out',
+            resetBtn: 'Reset View Button:',
+            resetDesc: 'Return to initial view',
+            close: 'Close',
+            processing: 'Processing: ',
+            loaded: 'Loaded: ',
+            ascii: 'ASCII Format Detected',
+            binary: 'Binary Format Detected',
+            binaryDesc: 'The file is in STL binary format, so contents cannot be viewed as text.',
+            fileDataInspector: 'File Data Inspector',
+            waitingForData: 'Waiting for data...'
+        }
+    };
+
+    let currentLang = 'ja';
+    let lastLoadedFileData = null;
+    let lastLoadedFileName = null;
+    let lastLoadedFileBuffer = null;
+
+    function setLanguage(lang) {
+        currentLang = lang;
+        const elements = document.querySelectorAll('.btn-text, .help-text');
+        elements.forEach(el => {
+            const key = el.getAttribute('data-key');
+            if (key && strings[lang][key]) {
+                el.textContent = strings[lang][key];
+            }
+        });
+    }
+
+    function updateUIText() {
+        document.querySelector('.btn-upload .btn-text').textContent = strings[currentLang].uploadBtn;
+        document.querySelectorAll('label')[1].querySelector('.btn-text').textContent = strings[currentLang].showEdges;
+        document.querySelectorAll('label')[2].querySelector('.btn-text').textContent = strings[currentLang].seeThrough;
+        document.getElementById('resetViewBtn').querySelector('.btn-text').textContent = strings[currentLang].resetView;
+        document.getElementById('helpBtn').querySelector('.btn-text').textContent = strings[currentLang].help;
+        
+        // Update help modal
+        document.querySelector('#helpModal h3 .btn-text').textContent = strings[currentLang].mouseOps;
+        const helpItems = document.querySelectorAll('.help-text');
+        const helpTexts = [
+            strings[currentLang].leftClick,
+            strings[currentLang].leftClickDesc,
+            strings[currentLang].rightClick,
+            strings[currentLang].rightClickDesc,
+            strings[currentLang].scroll,
+            strings[currentLang].scrollDesc,
+            strings[currentLang].resetBtn,
+            strings[currentLang].resetDesc
+        ];
+        helpItems.forEach((el, idx) => {
+            if (helpTexts[idx]) el.textContent = helpTexts[idx];
+        });
+        document.getElementById('closeHelpBtn').querySelector('.btn-text').textContent = strings[currentLang].close;
+        
+        // Update status - if file loaded, update with current language
+        if (lastLoadedFileName) {
+            statusEl.textContent = strings[currentLang].loaded + lastLoadedFileName;
+        } else {
+            statusEl.textContent = strings[currentLang].selectFile;
+        }
+        
+        // Update file inspector - if file was loaded, re-render with current language
+        if (lastLoadedFileBuffer) {
+            const decoder = new TextDecoder();
+            const textSample = decoder.decode(lastLoadedFileBuffer.slice(0, 80)).trim();
+            
+            if (textSample.startsWith('solid')) {
+                textInspector.innerHTML = '<span class="info-tag">' + strings[currentLang].ascii + '</span>' + decoder.decode(lastLoadedFileBuffer);
+            } else {
+                textInspector.innerHTML = '<span class="info-tag">' + strings[currentLang].binary + '</span>' + strings[currentLang].binaryDesc;
+            }
+        } else {
+            document.querySelector('.file-inspector-title').textContent = strings[currentLang].fileDataInspector;
+            document.querySelector('.file-inspector-text').textContent = strings[currentLang].waitingForData;
+        }
+    }
+
+    document.getElementById('languageToggle').addEventListener('change', (e) => {
+        currentLang = e.target.value;
+        updateUIText();
+    });
+
+    let scene, camera, renderer, controls, mesh, triangleWireframe;
+    let viewerEl, textInspector, statusEl;
+    let savedCameraPos = null;
+    let savedControlsTarget = null;
+
+    function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf5f5f5);
+
+        camera = new THREE.PerspectiveCamera(45, viewerEl.clientWidth / viewerEl.clientHeight, 0.1, 10000);
+        camera.position.set(150, 150, 150);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(viewerEl.clientWidth, viewerEl.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        viewerEl.appendChild(renderer.domElement);
+
+        // Lighting for light theme with good contrast
+        const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambient);
+
+        const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+        sun.position.set(1, 1, 1);
+        sun.castShadow = true;
+        scene.add(sun);
+
+        const rim = new THREE.DirectionalLight(0xffffff, 0.5);
+        rim.position.set(-1, -1, -1);
+        scene.add(rim);
+
+        // Add a fourth light from above to enhance edges
+        const topLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        topLight.position.set(0, 1, 0);
+        scene.add(topLight);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        
+        window.addEventListener('resize', onWindowResize);
+        animate();
+    }
+
+    function onWindowResize() {
+        camera.aspect = viewerEl.clientWidth / viewerEl.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(viewerEl.clientWidth, viewerEl.clientHeight);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        statusEl.textContent = strings[currentLang].processing + file.name;
+        lastLoadedFileName = file.name;
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            const buffer = e.target.result;
+            lastLoadedFileBuffer = buffer;
+            
+            // Format check
+            const decoder = new TextDecoder();
+            const textSample = decoder.decode(buffer.slice(0, 80)).trim();
+            
+            if (textSample.startsWith('solid')) {
+                textInspector.innerHTML = '<span class="info-tag">' + strings[currentLang].ascii + '</span>' + decoder.decode(buffer);
+            } else {
+                textInspector.innerHTML = '<span class="info-tag">' + strings[currentLang].binary + '</span>' + strings[currentLang].binaryDesc;
+            }
+
+            // STL Loading
+            const loader = new STLLoader();
+            const geometry = loader.parse(buffer);
+            
+            if (mesh) scene.remove(mesh);
+            if (triangleWireframe) scene.remove(triangleWireframe);
+
+            // 1. Solid Surface (Light Blue-Grey)
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0xccddee, 
+                flatShading: true, 
+                side: THREE.DoubleSide,
+                shininess: 100
+            });
+            mesh = new THREE.Mesh(geometry, material);
+
+            // 2. Full Triangle Wireframe (Deep dark for strong visibility)
+            const wireGeometry = new THREE.WireframeGeometry(geometry);
+            triangleWireframe = new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ 
+                color: 0x1a1a1a,
+                transparent: true,
+                opacity: 0.95,
+                linewidth: 2,
+                fog: false
+            }));
+            
+            triangleWireframe.visible = document.getElementById('triangleToggle').checked;
+
+            geometry.computeBoundingBox();
+            geometry.center();
+
+            scene.add(mesh);
+            scene.add(triangleWireframe);
+            
+            // Zoom logic
+            const size = new THREE.Vector3();
+            geometry.boundingBox.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z);
+            camera.position.set(maxDim * 1.5, maxDim * 1.5, maxDim * 1.5);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            
+            // Save camera state for reset
+            savedCameraPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+            savedControlsTarget = { x: 0, y: 0, z: 0 };
+            
+            // Reset checkboxes to default state
+            document.getElementById('triangleToggle').checked = true;
+            document.getElementById('transparencyToggle').checked = false;
+            
+            // Apply default settings to new model
+            triangleWireframe.visible = true;
+            if (mesh && mesh.material) {
+                mesh.material.transparent = false;
+                mesh.material.opacity = 1;
+            }
+            
+            statusEl.textContent = strings[currentLang].loaded + file.name;
+        };
+
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('triangleToggle').addEventListener('change', (e) => {
+        if (triangleWireframe) triangleWireframe.visible = e.target.checked;
+    });
+
+    // Toggle for transparency to see through model
+    document.getElementById('transparencyToggle').addEventListener('change', (e) => {
+        if (mesh && mesh.material) {
+            mesh.material.transparent = e.target.checked;
+            mesh.material.opacity = e.target.checked ? 0.5 : 1;
+        }
+    });
+
+    function resetView() {
+        if (savedCameraPos && camera) {
+            camera.position.set(savedCameraPos.x, savedCameraPos.y, savedCameraPos.z);
+            controls.target.set(savedControlsTarget.x, savedControlsTarget.y, savedControlsTarget.z);
+            controls.update();
+        }
+    }
+
+    document.getElementById('resetViewBtn').addEventListener('click', resetView);
+    document.getElementById('resetViewBtn').addEventListener('mouseover', function() {
+        this.style.background = '#e8e8e8';
+    });
+    document.getElementById('resetViewBtn').addEventListener('mouseout', function() {
+        this.style.background = '#f0f0f0';
+    });
+
+    // Help modal
+    const helpModal = document.getElementById('helpModal');
+    document.getElementById('helpBtn').addEventListener('click', () => {
+        helpModal.style.display = 'flex';
+    });
+    document.getElementById('closeHelpBtn').addEventListener('click', () => {
+        helpModal.style.display = 'none';
+    });
+    helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) {
+            helpModal.style.display = 'none';
+        }
+    });
+
+    document.getElementById('helpBtn').addEventListener('mouseover', function() {
+        this.style.background = '#e8e8e8';
+    });
+    document.getElementById('helpBtn').addEventListener('mouseout', function() {
+        this.style.background = '#f0f0f0';
+    });
+
+    // Initialize when DOM is ready
+    viewerEl = document.getElementById('viewer');
+    textInspector = document.getElementById('text-inspector');
+    statusEl = document.getElementById('status');
+    updateUIText();
+    init();
+</script>
+</body>
+</html>
