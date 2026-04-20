@@ -216,6 +216,7 @@
         renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(viewerEl.clientWidth, viewerEl.clientHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.sortObjects = true;
         viewerEl.appendChild(renderer.domElement);
 
         // Lighting for light theme with good contrast
@@ -289,9 +290,13 @@
                 color: 0xccddee, 
                 flatShading: true, 
                 side: THREE.DoubleSide,
-                shininess: 100
+                shininess: 100,
+                polygonOffset: true,
+                polygonOffsetFactor: 1,
+                polygonOffsetUnits: 1
             });
             mesh = new THREE.Mesh(geometry, material);
+            mesh.renderOrder = 0;
 
             // 2. Full Triangle Wireframe (Deep dark for strong visibility)
             const wireGeometry = new THREE.WireframeGeometry(geometry);
@@ -300,23 +305,30 @@
                 transparent: true,
                 opacity: 0.95,
                 linewidth: 2,
-                fog: false
+                fog: false,
+                polygonOffset: true,
+                polygonOffsetFactor: 1,
+                polygonOffsetUnits: 1
             }));
+            triangleWireframe.renderOrder = 1;
             
             triangleWireframe.visible = document.getElementById('triangleToggle').checked;
 
             geometry.computeBoundingBox();
-            geometry.center();
+            // Preserve original STL coordinates - don't center geometry
+            const bbox = geometry.boundingBox;
+            const bboxCenter = new THREE.Vector3();
+            bbox.getCenter(bboxCenter);
+            const size = new THREE.Vector3();
+            bbox.getSize(size);
 
             scene.add(mesh);
             scene.add(triangleWireframe);
             
-            // Zoom logic
-            const size = new THREE.Vector3();
-            geometry.boundingBox.getSize(size);
+            // Zoom logic - position camera based on actual bounding box
             const maxDim = Math.max(size.x, size.y, size.z);
-            camera.position.set(maxDim * 1.5, maxDim * 1.5, maxDim * 1.5);
-            controls.target.set(0, 0, 0);
+            camera.position.set(bboxCenter.x + maxDim * 1.5, bboxCenter.y + maxDim * 1.5, bboxCenter.z + maxDim * 1.5);
+            controls.target.set(bboxCenter.x, bboxCenter.y, bboxCenter.z);
             controls.update();
             
             // Save camera state for reset
