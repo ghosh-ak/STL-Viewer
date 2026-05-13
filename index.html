@@ -16,6 +16,12 @@
         label { cursor: pointer; user-select: none; display: flex; align-items: center; }
         canvas { display: block; width: 100%; height: 100%; }
         .info-tag { font-size: 11px; color: #666; text-transform: uppercase; margin-bottom: 10px; display: block; font-weight: bold; }
+        #gizmoCanvas { position: absolute; bottom: 20px; right: 20px; border: 1px solid #ddd; border-radius: 4px; pointer-events: none; background: #f5f5f5; }
+        #gizmoContainer { position: absolute; bottom: 20px; right: 20px; width: 150px; height: 150px; pointer-events: none; }
+        .gizmoLabel { position: absolute; font-weight: bold; font-size: 14px; font-family: Arial, sans-serif; }
+        #labelX { left: 70%; top: 45%; transform: translate(-50%, -50%); color: #ff0000; }
+        #labelY { left: 10%; bottom: 80px; transform: translateX(-50%); color: #0000ff; }
+        #labelZ { left: 45%; top: -5px; transform: translateX(-50%); color: #00aa00; }
     </style>
 </head>
 <body>
@@ -35,6 +41,29 @@
     <button id="resetViewBtn" style="background: #f0f0f0; color: #333; padding: 6px 12px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 13px; transition: 0.15s;">
         <span class="btn-text">ビューリセット</span>
     </button>
+    
+    <!-- View Direction Buttons -->
+    <div style="display: flex; gap: 4px; margin-left: 10px;">
+        <button id="viewFront" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Front view">
+            <span class="btn-text">Front</span>
+        </button>
+        <button id="viewBack" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Back view">
+            <span class="btn-text">Back</span>
+        </button>
+        <button id="viewLeft" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Left view">
+            <span class="btn-text">Left</span>
+        </button>
+        <button id="viewRight" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Right view">
+            <span class="btn-text">Right</span>
+        </button>
+        <button id="viewTop" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Top view">
+            <span class="btn-text">Top</span>
+        </button>
+        <button id="viewBottom" class="view-btn" style="background: #f0f0f0; color: #333; padding: 6px 10px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 12px; transition: 0.15s;" title="Bottom view">
+            <span class="btn-text">Bottom</span>
+        </button>
+    </div>
+    
     <button id="helpBtn" style="background: #f0f0f0; color: #333; padding: 6px 12px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; font-size: 13px; margin-left: auto; transition: 0.15s;">
         <span class="btn-text">操作説明</span>
     </button>
@@ -45,7 +74,7 @@
 </div>
 
 <div id="helpModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-    <div style="background: white; padding: 30px; border-radius: 8px; max-width: 400px; color: #333;">
+    <div style="background: white; padding: 30px; border-radius: 8px; max-width: 500px; color: #333; max-height: 80vh; overflow-y: auto;">
         <h3 style="margin-top: 0;"><span class="btn-text">マウス操作</span></h3>
         <div style="line-height: 1.8; font-size: 14px;">
             <p><strong><span class="help-text">左クリック＋ドラッグ:</span></strong> <span class="help-text">モデルを回転</span></p>
@@ -53,6 +82,17 @@
             <p><strong><span class="help-text">スクロール:</span></strong> <span class="help-text">ズームイン/アウト</span></p>
             <p><strong><span class="help-text">ビューリセットボタン:</span></strong> <span class="help-text">初期表示に戻す</span></p>
         </div>
+        
+        <h3><span class="btn-text">ビュー方向ボタン</span></h3>
+        <div style="line-height: 1.8; font-size: 14px;">
+            <p><strong><span class="help-text">正面 (Front)</span></strong> - <span class="help-text">X-Z平面 (Y軸を奥行とする)</span></p>
+            <p><strong><span class="help-text">背面 (Back)</span></strong> - <span class="help-text">X-Z平面 (反対側から見た)</span></p>
+            <p><strong><span class="help-text">左側 (Left)</span></strong> - <span class="help-text">Y-Z平面 (左から見た)</span></p>
+            <p><strong><span class="help-text">右側 (Right)</span></strong> - <span class="help-text">Y-Z平面 (右から見た)</span></p>
+            <p><strong><span class="help-text">上面 (Top)</span></strong> - <span class="help-text">X-Y平面 (上から見下ろした)</span></p>
+            <p><strong><span class="help-text">下面 (Bottom)</span></strong> - <span class="help-text">X-Y平面 (下から見上げた)</span></p>
+        </div>
+        
         <button id="closeHelpBtn" style="background: #007bff; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; width: 100%; margin-top: 15px;">
             <span class="btn-text">閉じる</span>
         </button>
@@ -103,7 +143,19 @@
             binary: 'バイナリ形式を検出',
             binaryDesc: 'STLファイルはバイナリ形式のため、テキストとして表示できません。',
             fileDataInspector: 'ファイルデータインスペクタ',
-            waitingForData: 'データ待機中...'
+            waitingForData: 'データ待機中...',
+            viewFront: '正面',
+            viewBack: '背面',
+            viewLeft: '左側',
+            viewRight: '右側',
+            viewTop: '上面',
+            viewBottom: '下面',
+            viewFrontDesc: 'X-Z平面を見る',
+            viewBackDesc: 'X-Z平面を見る (反対側)',
+            viewLeftDesc: 'Y-Z平面を見る',
+            viewRightDesc: 'Y-Z平面を見る (反対側)',
+            viewTopDesc: 'X-Y平面を見る',
+            viewBottomDesc: 'X-Y平面を見る (反対側)',
         },
         en: {
             uploadBtn: '📁 Upload STL',
@@ -128,7 +180,19 @@
             binary: 'Binary Format Detected',
             binaryDesc: 'The file is in STL binary format, so contents cannot be viewed as text.',
             fileDataInspector: 'File Data Inspector',
-            waitingForData: 'Waiting for data...'
+            waitingForData: 'Waiting for data...',
+            viewFront: 'Front',
+            viewBack: 'Back',
+            viewLeft: 'Left',
+            viewRight: 'Right',
+            viewTop: 'Top',
+            viewBottom: 'Bottom',
+            viewFrontDesc: 'X-Z plane',
+            viewBackDesc: 'X-Z plane (opposite side)',
+            viewLeftDesc: 'Y-Z plane',
+            viewRightDesc: 'Y-Z plane (opposite side)',
+            viewTopDesc: 'X-Y plane',
+            viewBottomDesc: 'X-Y plane (opposite side)'
         }
     };
 
@@ -148,6 +212,64 @@
         });
     }
 
+    function updateHelpModalContent() {
+        const helpModal = document.getElementById('helpModal');
+        if (currentLang === 'ja') {
+            helpModal.querySelector('div').innerHTML = `
+                <h3 style="margin-top: 0;">マウス操作</h3>
+                <div style="line-height: 1.8; font-size: 14px;">
+                    <p><strong>左クリック＋ドラッグ:</strong> モデルを回転</p>
+                    <p><strong>右クリック＋ドラッグ:</strong> ビューを移動</p>
+                    <p><strong>スクロール:</strong> ズームイン/アウト</p>
+                    <p><strong>ビューリセットボタン:</strong> 初期表示に戻す</p>
+                </div>
+                
+                <h3>ビュー方向ボタン</h3>
+                <div style="line-height: 1.8; font-size: 14px;">
+                    <p><strong>正面 (Front):</strong> X-Z平面を見る</p>
+                    <p><strong>背面 (Back):</strong> X-Z平面を見る (反対側)</p>
+                    <p><strong>左側 (Left):</strong> Y-Z平面を見る</p>
+                    <p><strong>右側 (Right):</strong> Y-Z平面を見る (反対側)</p>
+                    <p><strong>上面 (Top):</strong> X-Y平面を見る</p>
+                    <p><strong>下面 (Bottom):</strong> X-Y平面を見る (反対側)</p>
+                </div>
+                
+                <button id="closeHelpBtn" style="background: #007bff; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; width: 100%; margin-top: 15px;">
+                    閉じる
+                </button>
+            `;
+        } else {
+            helpModal.querySelector('div').innerHTML = `
+                <h3 style="margin-top: 0;">Mouse Controls</h3>
+                <div style="line-height: 1.8; font-size: 14px;">
+                    <p><strong>Left Click + Drag:</strong> Rotate model</p>
+                    <p><strong>Right Click + Drag:</strong> Pan view</p>
+                    <p><strong>Scroll:</strong> Zoom in/out</p>
+                    <p><strong>Reset View Button:</strong> Return to initial view</p>
+                </div>
+                
+                <h3>View Direction Buttons</h3>
+                <div style="line-height: 1.8; font-size: 14px;">
+                    <p><strong>Front:</strong> X-Z plane</p>
+                    <p><strong>Back:</strong> X-Z plane (opposite side)</p>
+                    <p><strong>Left:</strong> Y-Z plane</p>
+                    <p><strong>Right:</strong> Y-Z plane (opposite side)</p>
+                    <p><strong>Top:</strong> X-Y plane</p>
+                    <p><strong>Bottom:</strong> X-Y plane (opposite side)</p>
+                </div>
+                
+                <button id="closeHelpBtn" style="background: #007bff; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; width: 100%; margin-top: 15px;">
+                    Close
+                </button>
+            `;
+        }
+        
+        // Re-attach the close button listener
+        document.getElementById('closeHelpBtn').addEventListener('click', () => {
+            helpModal.style.display = 'none';
+        });
+    }
+
     function updateUIText() {
         document.querySelector('.btn-upload .btn-text').textContent = strings[currentLang].uploadBtn;
         document.querySelectorAll('label')[1].querySelector('.btn-text').textContent = strings[currentLang].showEdges;
@@ -155,23 +277,24 @@
         document.getElementById('resetViewBtn').querySelector('.btn-text').textContent = strings[currentLang].resetView;
         document.getElementById('helpBtn').querySelector('.btn-text').textContent = strings[currentLang].help;
         
-        // Update help modal
-        document.querySelector('#helpModal h3 .btn-text').textContent = strings[currentLang].mouseOps;
-        const helpItems = document.querySelectorAll('.help-text');
-        const helpTexts = [
-            strings[currentLang].leftClick,
-            strings[currentLang].leftClickDesc,
-            strings[currentLang].rightClick,
-            strings[currentLang].rightClickDesc,
-            strings[currentLang].scroll,
-            strings[currentLang].scrollDesc,
-            strings[currentLang].resetBtn,
-            strings[currentLang].resetDesc
-        ];
-        helpItems.forEach((el, idx) => {
-            if (helpTexts[idx]) el.textContent = helpTexts[idx];
-        });
-        document.getElementById('closeHelpBtn').querySelector('.btn-text').textContent = strings[currentLang].close;
+        // Update view buttons
+        document.getElementById('viewFront').querySelector('.btn-text').textContent = strings[currentLang].viewFront;
+        document.getElementById('viewBack').querySelector('.btn-text').textContent = strings[currentLang].viewBack;
+        document.getElementById('viewLeft').querySelector('.btn-text').textContent = strings[currentLang].viewLeft;
+        document.getElementById('viewRight').querySelector('.btn-text').textContent = strings[currentLang].viewRight;
+        document.getElementById('viewTop').querySelector('.btn-text').textContent = strings[currentLang].viewTop;
+        document.getElementById('viewBottom').querySelector('.btn-text').textContent = strings[currentLang].viewBottom;
+        
+        // Update view button tooltips
+        document.getElementById('viewFront').title = strings[currentLang].viewFrontDesc;
+        document.getElementById('viewBack').title = strings[currentLang].viewBackDesc;
+        document.getElementById('viewLeft').title = strings[currentLang].viewLeftDesc;
+        document.getElementById('viewRight').title = strings[currentLang].viewRightDesc;
+        document.getElementById('viewTop').title = strings[currentLang].viewTopDesc;
+        document.getElementById('viewBottom').title = strings[currentLang].viewBottomDesc;
+        
+        // Update help modal with language-specific content
+        updateHelpModalContent();
         
         // Update status - if file loaded, update with current language
         if (lastLoadedFileName) {
@@ -205,6 +328,62 @@
     let viewerEl, textInspector, statusEl;
     let savedCameraPos = null;
     let savedControlsTarget = null;
+    let bboxCenter = null;
+    let maxDim = null;
+    let gizmoScene, gizmoCamera, gizmoRenderer;
+
+    function initGizmo() {
+        // Create container for gizmo
+        const gizmoContainer = document.createElement('div');
+        gizmoContainer.id = 'gizmoContainer';
+        viewerEl.appendChild(gizmoContainer);
+        
+        // Create a small scene for the coordinate axes gizmo
+        gizmoScene = new THREE.Scene();
+        gizmoScene.background = new THREE.Color(0xf5f5f5);
+        
+        // Use perspective camera for better 3D visualization
+        const gizmoSize = 150;
+        gizmoCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+        gizmoCamera.position.set(60, 60, 60);
+        gizmoCamera.lookAt(0, 0, 0);
+        
+        // Create canvas for gizmo
+        const gizmoCanvas = document.createElement('canvas');
+        gizmoCanvas.id = 'gizmoCanvas';
+        gizmoCanvas.width = gizmoSize;
+        gizmoCanvas.height = gizmoSize;
+        
+        gizmoRenderer = new THREE.WebGLRenderer({
+            canvas: gizmoCanvas,
+            antialias: true,
+            alpha: false
+        });
+        gizmoRenderer.setSize(gizmoSize, gizmoSize);
+        gizmoRenderer.setPixelRatio(window.devicePixelRatio);
+        
+        // Add canvas to container
+        gizmoContainer.appendChild(gizmoCanvas);
+        
+        // Add text labels to container
+        const labels = [
+            { id: 'labelX', text: 'X' },
+            { id: 'labelY', text: 'Y' },
+            { id: 'labelZ', text: 'Z' }
+        ];
+        
+        labels.forEach(label => {
+            const elem = document.createElement('div');
+            elem.id = label.id;
+            elem.className = 'gizmoLabel';
+            elem.textContent = label.text;
+            gizmoContainer.appendChild(elem);
+        });
+        
+        // Add axes helper (X: red, Z: green, Y: blue)
+        const axesHelper = new THREE.AxesHelper(35);
+        gizmoScene.add(axesHelper);
+    }
 
     function init() {
         scene = new THREE.Scene();
@@ -241,6 +420,7 @@
         controls.enableDamping = true;
         
         window.addEventListener('resize', onWindowResize);
+        initGizmo();
         animate();
     }
 
@@ -254,6 +434,11 @@
         requestAnimationFrame(animate);
         controls.update();
         renderer.render(scene, camera);
+        
+        // Update and render gizmo (static, doesn't rotate with model)
+        if (gizmoCamera && gizmoRenderer) {
+            gizmoRenderer.render(gizmoScene, gizmoCamera);
+        }
     }
 
     document.getElementById('fileInput').addEventListener('change', function(event) {
@@ -281,6 +466,8 @@
             // STL Loading
             const loader = new STLLoader();
             const geometry = loader.parse(buffer);
+            // Transform from CAD Z-UP to Three.js Y-UP coordinate system
+            geometry.rotateX(-Math.PI / 2);
             
             if (mesh) scene.remove(mesh);
             if (triangleWireframe) scene.remove(triangleWireframe);
@@ -317,7 +504,7 @@
             geometry.computeBoundingBox();
             // Preserve original STL coordinates - don't center geometry
             const bbox = geometry.boundingBox;
-            const bboxCenter = new THREE.Vector3();
+            bboxCenter = new THREE.Vector3();
             bbox.getCenter(bboxCenter);
             const size = new THREE.Vector3();
             bbox.getSize(size);
@@ -326,14 +513,14 @@
             scene.add(triangleWireframe);
             
             // Zoom logic - position camera based on actual bounding box
-            const maxDim = Math.max(size.x, size.y, size.z);
+            maxDim = Math.max(size.x, size.y, size.z);
             camera.position.set(bboxCenter.x + maxDim * 1.5, bboxCenter.y + maxDim * 1.5, bboxCenter.z + maxDim * 1.5);
             controls.target.set(bboxCenter.x, bboxCenter.y, bboxCenter.z);
             controls.update();
             
             // Save camera state for reset
             savedCameraPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
-            savedControlsTarget = { x: 0, y: 0, z: 0 };
+            savedControlsTarget = { x: bboxCenter.x, y: bboxCenter.y, z: bboxCenter.z };
             
             // Reset checkboxes to default state
             document.getElementById('triangleToggle').checked = true;
@@ -372,7 +559,56 @@
         }
     }
 
+    function setOrthogonalView(direction) {
+        if (!bboxCenter || !maxDim || !camera) return;
+        
+        // Use same distance as initial diagonal view: sqrt(3) * 1.5 * maxDim
+        const distance = maxDim * 1.5 * Math.sqrt(3);
+        const target = bboxCenter.clone();
+        
+        switch(direction) {
+            case 'front':
+                camera.position.set(bboxCenter.x, bboxCenter.y, bboxCenter.z + distance);
+                break;
+            case 'back':
+                camera.position.set(bboxCenter.x, bboxCenter.y, bboxCenter.z - distance);
+                break;
+            case 'left':
+                camera.position.set(bboxCenter.x + distance, bboxCenter.y, bboxCenter.z);
+                break;
+            case 'right':
+                camera.position.set(bboxCenter.x - distance, bboxCenter.y, bboxCenter.z);
+                break;
+            case 'top':
+                camera.position.set(bboxCenter.x, bboxCenter.y + distance, bboxCenter.z);
+                break;
+            case 'bottom':
+                camera.position.set(bboxCenter.x, bboxCenter.y - distance, bboxCenter.z);
+                break;
+        }
+        
+        controls.target.copy(target);
+        controls.update();
+    }
+
     document.getElementById('resetViewBtn').addEventListener('click', resetView);
+    document.getElementById('viewFront').addEventListener('click', () => setOrthogonalView('front'));
+    document.getElementById('viewBack').addEventListener('click', () => setOrthogonalView('back'));
+    document.getElementById('viewLeft').addEventListener('click', () => setOrthogonalView('left'));
+    document.getElementById('viewRight').addEventListener('click', () => setOrthogonalView('right'));
+    document.getElementById('viewTop').addEventListener('click', () => setOrthogonalView('top'));
+    document.getElementById('viewBottom').addEventListener('click', () => setOrthogonalView('bottom'));
+    
+    // Add hover effects to view buttons
+    document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.addEventListener('mouseover', function() {
+            this.style.background = '#e8e8e8';
+        });
+        btn.addEventListener('mouseout', function() {
+            this.style.background = '#f0f0f0';
+        });
+    });
+
     document.getElementById('resetViewBtn').addEventListener('mouseover', function() {
         this.style.background = '#e8e8e8';
     });
@@ -385,11 +621,13 @@
     document.getElementById('helpBtn').addEventListener('click', () => {
         helpModal.style.display = 'flex';
     });
-    document.getElementById('closeHelpBtn').addEventListener('click', () => {
-        helpModal.style.display = 'none';
-    });
+    
+    // Delegate close button click to parent since close button is recreated when language changes
     helpModal.addEventListener('click', (e) => {
         if (e.target === helpModal) {
+            helpModal.style.display = 'none';
+        }
+        if (e.target.id === 'closeHelpBtn') {
             helpModal.style.display = 'none';
         }
     });
